@@ -1,0 +1,42 @@
+name: Build Shark v3
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK and NDK
+        run: |
+          sdkmanager "platforms;android-31" \
+            "build-tools;30.0.3" \
+            "ndk;21.4.7075529"
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --max-workers=1
+
+      - name: Upload APK and SO
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shark-v3-build
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/intermediates/ndkBuild/debug/obj/local/arm64-v8a/*.so
